@@ -55,8 +55,8 @@ static int __init mipi_cmd_ams391pj01_wvga_pt_init(void)
 	pinfo.fb_num = 2;
 	pinfo.clk_rate = 384000000;
 
-	pinfo.lcd.vsync_enable = TRUE;
-	pinfo.lcd.hw_vsync_mode = TRUE;
+	pinfo.lcd.vsync_enable = FALSE;
+	pinfo.lcd.hw_vsync_mode = FALSE;
 	pinfo.lcd.refx100 = 6000;
 
 	pinfo.mipi.mode = DSI_CMD_MODE;
@@ -72,7 +72,7 @@ static int __init mipi_cmd_ams391pj01_wvga_pt_init(void)
 	pinfo.mipi.stream = 0;
 	pinfo.mipi.mdp_trigger = DSI_CMD_TRIGGER_SW;
 	pinfo.mipi.dma_trigger = DSI_CMD_TRIGGER_SW;
-	pinfo.mipi.te_sel = 1;
+	pinfo.mipi.te_sel = 0;
 	pinfo.mipi.interleave_max = 1;
 	pinfo.mipi.insert_dcs_cmd = TRUE;
 	pinfo.mipi.wr_mem_continue = 0x3c;

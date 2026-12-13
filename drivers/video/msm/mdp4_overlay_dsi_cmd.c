@@ -514,7 +514,8 @@ static void mdp4_dsi_cmd_wait4dmap(int cndx)
 	if (atomic_read(&vctrl->suspend) > 0)
 		return;
 
-	wait_for_completion(&vctrl->dmap_comp);
+	if (!wait_for_completion_timeout(&vctrl->dmap_comp, msecs_to_jiffies(1000)))
+		pr_err("%s: dmap_comp timeout (cndx=%d)\n", __func__, cndx);
 }
 
 static void mdp4_dsi_cmd_wait4ov(int cndx)
