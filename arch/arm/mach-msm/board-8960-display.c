@@ -28,6 +28,15 @@
 #include "devices.h"
 #include "board-8960.h"
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+#ifdef CONFIG_FB_MSM_TRIPLE_BUFFER
+#define MSM_FB_PRIM_BUF_SIZE \
+		(roundup((roundup(480, 32) * roundup(800, 32) * 4), 4096) * 3)
+#else
+#define MSM_FB_PRIM_BUF_SIZE \
+		(roundup((roundup(480, 32) * roundup(800, 32) * 4), 4096) * 2)
+#endif
+#else
 #ifdef CONFIG_FB_MSM_TRIPLE_BUFFER
 #define MSM_FB_PRIM_BUF_SIZE \
 		(roundup((roundup(1920, 32) * roundup(1200, 32) * 4), 4096) * 3)
@@ -36,6 +45,7 @@
 #define MSM_FB_PRIM_BUF_SIZE \
 		(roundup((roundup(1920, 32) * roundup(1200, 32) * 4), 4096) * 2)
 			/* 4 bpp x 2 pages */
+#endif
 #endif
 
 /* Note: must be multiple of 4096 */
@@ -58,6 +68,7 @@
 #define MDP_VSYNC_GPIO 0
 
 #define MIPI_CMD_NOVATEK_QHD_PANEL_NAME	"mipi_cmd_novatek_qhd"
+#define MIPI_CMD_AMS391PJ01_PANEL_NAME	"mipi_cmd_ams391pj01"
 #define MIPI_VIDEO_NOVATEK_QHD_PANEL_NAME	"mipi_video_novatek_qhd"
 #define MIPI_VIDEO_TOSHIBA_WSVGA_PANEL_NAME	"mipi_video_toshiba_wsvga"
 #define MIPI_VIDEO_TOSHIBA_WUXGA_PANEL_NAME	"mipi_video_toshiba_wuxga"
@@ -107,6 +118,12 @@ static int msm_fb_detect_panel(const char *name)
 				return 0;
 		}
 	} else {
+#ifdef CONFIG_MACH_MSM8960_ARROW
+		if (!strncmp(name, MIPI_CMD_AMS391PJ01_PANEL_NAME,
+				strnlen(MIPI_CMD_AMS391PJ01_PANEL_NAME,
+					PANEL_NAME_MAX_LEN)))
+			return 0;
+#else
 		if (!strncmp(name, MIPI_VIDEO_TOSHIBA_WSVGA_PANEL_NAME,
 				strnlen(MIPI_VIDEO_TOSHIBA_WSVGA_PANEL_NAME,
 					PANEL_NAME_MAX_LEN)))
@@ -150,6 +167,7 @@ static int msm_fb_detect_panel(const char *name)
 				strnlen(MIPI_CMD_ORISE_720P_PANEL_NAME,
 					PANEL_NAME_MAX_LEN)))
 			return 0;
+#endif
 #endif
 	}
 
@@ -468,6 +486,107 @@ static int mipi_dsi_cdp_panel_power(int on)
 	return 0;
 }
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+static int mipi_dsi_arrow_panel_power(int on)
+{
+	static struct regulator *reg_l23, *reg_l2, *reg_lvs4;
+	static int gpio43;
+	int rc;
+
+	pr_info("%s: state=%d\n", __func__, on);
+
+	if (!dsi_power_on) {
+		struct pm_gpio gpio43_param = {
+			.direction = PM_GPIO_DIR_OUT,
+			.output_buffer = PM_GPIO_OUT_BUF_CMOS,
+			.output_value = 1,
+			.pull = PM_GPIO_PULL_NO,
+			.vin_sel = 2,
+			.out_strength = PM_GPIO_STRENGTH_HIGH,
+			.function = PM_GPIO_FUNC_NORMAL,
+			.inv_int_pol = 0,
+			.disable_pin = 0,
+		};
+
+		reg_l23 = regulator_get(&msm_mipi_dsi1_device.dev, "dsi_vddio");
+		if (IS_ERR(reg_l23)) {
+			pr_err("could not get 8921_l23, rc = %ld\n",
+				PTR_ERR(reg_l23));
+			return -ENODEV;
+		}
+		reg_l2 = regulator_get(&msm_mipi_dsi1_device.dev, "dsi_vdda");
+		if (IS_ERR(reg_l2)) {
+			pr_err("could not get 8921_l2, rc = %ld\n",
+				PTR_ERR(reg_l2));
+			return -ENODEV;
+		}
+		reg_lvs4 = regulator_get(&msm_mipi_dsi1_device.dev, "dsi_lvs4");
+		if (IS_ERR(reg_lvs4)) {
+			pr_err("could not get 8921_lvs4, rc = %ld\n",
+				PTR_ERR(reg_lvs4));
+			return -ENODEV;
+		}
+		rc = regulator_set_voltage(reg_l23, 1800000, 1800000);
+		if (rc) {
+			pr_err("set_voltage l23 failed, rc=%d\n", rc);
+			return -EINVAL;
+		}
+		rc = regulator_set_voltage(reg_l2, 1200000, 1200000);
+		if (rc) {
+			pr_err("set_voltage l2 failed, rc=%d\n", rc);
+			return -EINVAL;
+		}
+		gpio43 = PM8921_GPIO_PM_TO_SYS(43);
+		rc = pm8xxx_gpio_config(gpio43, &gpio43_param);
+		if (rc) {
+			pr_err("pm8xxx_gpio_config 43 failed, rc=%d\n", rc);
+			return -ENODEV;
+		}
+		rc = gpio_request(gpio43, "disp_rst_n");
+		if (rc) {
+			pr_err("request gpio 43 failed, rc=%d\n", rc);
+			return -ENODEV;
+		}
+		dsi_power_on = true;
+	}
+
+	if (on) {
+		rc = regulator_set_optimum_mode(reg_l23, 100000);
+		if (rc < 0)
+			return -EINVAL;
+		rc = regulator_set_optimum_mode(reg_l2, 100000);
+		if (rc < 0)
+			return -EINVAL;
+
+		rc = regulator_enable(reg_l23);
+		if (rc)
+			return -ENODEV;
+		rc = regulator_enable(reg_lvs4);
+		if (rc)
+			return -ENODEV;
+		rc = regulator_enable(reg_l2);
+		if (rc)
+			return -ENODEV;
+
+		msleep(5);
+		gpio_set_value_cansleep(gpio43, 1);
+		msleep(1);
+		gpio_set_value_cansleep(gpio43, 0);
+		msleep(10);
+		gpio_set_value_cansleep(gpio43, 1);
+		msleep(20);
+	} else {
+		gpio_set_value_cansleep(gpio43, 0);
+		regulator_disable(reg_l2);
+		regulator_disable(reg_lvs4);
+		regulator_disable(reg_l23);
+		regulator_set_optimum_mode(reg_l23, 100);
+		regulator_set_optimum_mode(reg_l2, 100);
+	}
+	return 0;
+}
+#endif
+
 static char mipi_dsi_splash_is_enabled(void);
 static int mipi_dsi_panel_power(int on)
 {
@@ -475,10 +594,14 @@ static int mipi_dsi_panel_power(int on)
 
 	pr_debug("%s: on=%d\n", __func__, on);
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	ret = mipi_dsi_arrow_panel_power(on);
+#else
 	if (machine_is_msm8960_liquid())
 		ret = mipi_dsi_liquid_panel_power(on);
 	else
 		ret = mipi_dsi_cdp_panel_power(on);
+#endif
 
 	return ret;
 }
@@ -1104,6 +1227,9 @@ void __init msm8960_set_display_params(char *prim_panel, char *ext_panel)
 			msm_fb_pdata.ext_panel_name);
 	}
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	disable_splash = 1;
+#endif
 	if (disable_splash)
 		mdp_pdata.cont_splash_enabled = 0;
 }

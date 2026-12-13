@@ -96,7 +96,12 @@ struct pm8xxx_mpp_init {
 
 /* Initial PM8921 GPIO configurations */
 static struct pm8xxx_gpio_init pm8921_gpios[] __initdata = {
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	PM8XXX_GPIO_INPUT(6,	    PM_GPIO_PULL_UP_30), /* Vol- */
+	PM8XXX_GPIO_INPUT(8,	    PM_GPIO_PULL_UP_30), /* Vol+ */
+#else
 	PM8XXX_GPIO_OUTPUT_VIN(6, 1, PM_GPIO_VIN_VPH),	 /* MHL power EN_N */
+#endif
 	PM8XXX_GPIO_DISABLE(7),				 /* Disable NFC */
 #if !defined(CONFIG_MACH_M2_DCM) && !defined(CONFIG_MACH_K2_KDI)
 	PM8XXX_GPIO_INPUT(16,	    PM_GPIO_PULL_UP_30), /* SD_CARD_WP */
@@ -630,4 +635,9 @@ void __init msm8960_init_pmic(void)
 	if (!machine_is_msm8960_fluid() && !machine_is_msm8960_liquid()
 			&& !machine_is_msm8960_mtp())
 		pm8921_chg_pdata.battery_less_hardware = 1;
+
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	pm8921_platform_data.keypad_pdata = NULL;
+	pm8921_platform_data.bms_pdata->battery_type = BATT_PALLADIUM;
+#endif
 }

@@ -4852,6 +4852,9 @@ static int __devinit pm8921_charger_probe(struct platform_device *pdev)
 	chip->batt_psy.num_properties = ARRAY_SIZE(msm_batt_power_props);
 	chip->batt_psy.get_property = pm_batt_power_get_property;
 	chip->batt_psy.external_power_changed = pm_batt_external_power_changed;
+	platform_set_drvdata(pdev, chip);
+	the_chip = chip;
+
 	rc = power_supply_register(chip->dev, &chip->usb_psy);
 	if (rc < 0) {
 		pr_err("power_supply_register usb failed rc = %d\n", rc);
@@ -4869,9 +4872,6 @@ static int __devinit pm8921_charger_probe(struct platform_device *pdev)
 		pr_err("power_supply_register batt failed rc = %d\n", rc);
 		goto unregister_dc;
 	}
-
-	platform_set_drvdata(pdev, chip);
-	the_chip = chip;
 
 	wake_lock_init(&chip->eoc_wake_lock, WAKE_LOCK_SUSPEND, "pm8921_eoc");
 	INIT_DELAYED_WORK(&chip->eoc_work, eoc_worker);
@@ -4915,6 +4915,7 @@ unregister_dc:
 unregister_usb:
 	power_supply_unregister(&chip->usb_psy);
 free_chip:
+	the_chip = NULL;
 	kfree(chip);
 	return rc;
 }

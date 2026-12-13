@@ -799,6 +799,12 @@ config MACH_MSM8960_FLUID
 	help
 	  Support for the Qualcomm MSM8960 FLUID device.
 
+config MACH_MSM8960_ARROW
+	depends on MACH_MSM8960_FLUID
+	bool "Nokia Lumia 820 (arrow)"
+	help
+	  Support for Nokia Lumia 820 (RM-825 / arrow) on MSM8960.
+
 config MACH_MSM8960_LIQUID
 	depends on ARCH_MSM8960
 	bool "MSM8960 LIQUID"

@@ -18,6 +18,7 @@
 #include <linux/i2c/sx150x.h>
 #include <linux/i2c/isl9519.h>
 #include <linux/gpio.h>
+#include <linux/gpio_keys.h>
 #include <linux/msm_ssbi.h>
 #include <linux/regulator/msm-gpio-regulator.h>
 #include <linux/mfd/pm8xxx/pm8921.h>
@@ -2996,14 +2997,22 @@ static struct msm_rpmrs_level msm_rpmrs_levels[] = {
 	{
 		MSM_PM_SLEEP_MODE_RETENTION,
 		MSM_RPMRS_LIMITS(ON, ACTIVE, MAX, ACTIVE),
+#ifdef CONFIG_MACH_MSM8960_ARROW
+		false,
+#else
 		true,
+#endif
 		415, 715, 340827, 475,
 	},
 
 	{
 		MSM_PM_SLEEP_MODE_POWER_COLLAPSE_STANDALONE,
 		MSM_RPMRS_LIMITS(ON, ACTIVE, MAX, ACTIVE),
+#ifdef CONFIG_MACH_MSM8960_ARROW
+		false,
+#else
 		true,
+#endif
 		1300, 228, 1200000, 2000,
 	},
 
@@ -3348,6 +3357,43 @@ static void __init msm8960ab_update_retention_spm(void)
 	}
 }
 
+#if defined(CONFIG_KEYBOARD_GPIO) && defined(CONFIG_MACH_MSM8960_ARROW)
+static struct gpio_keys_button arrow_gpio_keys_buttons[] = {
+	{
+		.code			= KEY_VOLUMEUP,
+		.type			= EV_KEY,
+		.gpio			= PM8921_GPIO_PM_TO_SYS(8),
+		.active_low		= 1,
+		.wakeup			= 0,
+		.debounce_interval	= 15,
+		.desc			= "volume_up",
+	},
+	{
+		.code			= KEY_VOLUMEDOWN,
+		.type			= EV_KEY,
+		.gpio			= PM8921_GPIO_PM_TO_SYS(6),
+		.active_low		= 1,
+		.wakeup			= 0,
+		.debounce_interval	= 15,
+		.desc			= "volume_down",
+	},
+};
+
+static struct gpio_keys_platform_data arrow_gpio_keys_pdata = {
+	.buttons	= arrow_gpio_keys_buttons,
+	.nbuttons	= ARRAY_SIZE(arrow_gpio_keys_buttons),
+	.rep		= 0,
+};
+
+static struct platform_device arrow_gpio_keys_device = {
+	.name	= "gpio-keys",
+	.id	= -1,
+	.dev	= {
+		.platform_data	= &arrow_gpio_keys_pdata,
+	},
+};
+#endif
+
 static void __init msm8960_cdp_init(void)
 {
 #ifdef CONFIG_ANDROID_RAM_CONSOLE
@@ -3453,6 +3499,9 @@ static void __init msm8960_cdp_init(void)
 	msm8960_add_vidc_device();
 
 	msm8960_pm8921_gpio_mpp_init();
+#if defined(CONFIG_KEYBOARD_GPIO) && defined(CONFIG_MACH_MSM8960_ARROW)
+	platform_device_register(&arrow_gpio_keys_device);
+#endif
 	/* Don't add modem devices on APQ targets */
 	if (socinfo_get_id() != 124) {
 		platform_device_register(&msm_8960_q6_mss_fw);
