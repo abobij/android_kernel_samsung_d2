@@ -4864,7 +4864,7 @@ void __init msm8960_add_vidc_device(void)
 		ARRAY_SIZE(msm8960_vidc_device));
 }
 
-#define PERSISTENT_RAM_BASE 0xbff00000
+#define PERSISTENT_RAM_BASE 0x88D00000
 #define PERSISTENT_RAM_SIZE SZ_1M
 #define RAM_CONSOLE_SIZE (124*SZ_1K * 2)
 

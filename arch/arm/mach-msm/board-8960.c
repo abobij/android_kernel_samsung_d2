@@ -843,6 +843,9 @@ early_param("ext_display", ext_display_setup);
 
 static void __init msm8960_reserve(void)
 {
+#ifdef CONFIG_ANDROID_RAM_CONSOLE
+	add_persistent_ram();
+#endif
 	msm8960_set_display_params(prim_panel_name, ext_panel_name);
 	msm_reserve();
 }
@@ -3347,6 +3350,9 @@ static void __init msm8960ab_update_retention_spm(void)
 
 static void __init msm8960_cdp_init(void)
 {
+#ifdef CONFIG_ANDROID_RAM_CONSOLE
+	add_ramconsole_devices();
+#endif
 	if (meminfo_init(SYS_MEMORY, SZ_256M) < 0)
 		pr_err("meminfo_init() failed!\n");
 
