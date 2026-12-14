@@ -110,11 +110,11 @@ v_U8_t ccpRSNOui05[ HDD_RSN_OUI_SIZE ] = { 0x00, 0x0F, 0xAC, 0x05 }; // WEP-104
 v_U8_t ccpRSNOui06[ HDD_RSN_OUI_SIZE ] = { 0x00, 0x40, 0x96, 0x00 }; // CCKM
 #endif /* FEATURE_WLAN_CCX */
 
-#if defined(WLAN_FEATURE_VOWIFI_11R) 
 // Offset where the EID-Len-IE, start.
+// Unconditional: hdd_SendReAssocEvent() (LFR/reassoc path) uses
+// FT_ASSOC_RSP_IES_OFFSET even when WLAN_FEATURE_VOWIFI_11R is off.
 #define FT_ASSOC_RSP_IES_OFFSET 6 /* Capability(2) + AID(2) + Status Code(2)*/
 #define FT_ASSOC_REQ_IES_OFFSET 4 /* Capability(2) + LI(2) */
-#endif
 
 #define BEACON_FRAME_IES_OFFSET 12
 

@@ -2119,7 +2119,7 @@ static struct i2c_board_info cyttsp_info[] __initdata = {
 
 static unsigned char arrow_ts_button_codes[] = {
 	KEY_BACK,
-	KEY_HOME,
+	KEY_HOMEPAGE,
 	KEY_SEARCH,
 };
 
@@ -2128,7 +2128,7 @@ static ssize_t arrow_ts_vkeys_show(struct kobject *kobj,
 {
 	return snprintf(buf, 200,
 	__stringify(EV_KEY) ":" __stringify(KEY_BACK) ":80:870:140:80"
-	":" __stringify(EV_KEY) ":" __stringify(KEY_HOME) ":240:870:140:80"
+	":" __stringify(EV_KEY) ":" __stringify(KEY_HOMEPAGE) ":240:870:140:80"
 	":" __stringify(EV_KEY) ":" __stringify(KEY_SEARCH) ":400:870:140:80"
 	"\n");
 }

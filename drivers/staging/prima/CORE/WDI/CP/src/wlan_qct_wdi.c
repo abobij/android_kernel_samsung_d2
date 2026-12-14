@@ -22584,7 +22584,9 @@ WDI_CopyWDIConfigBSSToHALConfigBSS
   phalConfigBSS->action             = pwdiConfigBSS->wdiAction;
   phalConfigBSS->htCapable          = pwdiConfigBSS->ucHTCapable;
   phalConfigBSS->obssProtEnabled    = pwdiConfigBSS->ucObssProtEnabled;
+#ifndef CONFIG_MACH_MSM8960_ARROW
   phalConfigBSS->rmfEnabled         = pwdiConfigBSS->ucRMFEnabled;
+#endif
 
   phalConfigBSS->htOperMode =
     WDI_2_HAL_HT_OPER_MODE(pwdiConfigBSS->wdiHTOperMod);

@@ -62,7 +62,13 @@
 
 #define JACK_DETECT_GPIO 38
 #define JACK_DETECT_INT PM8921_GPIO_IRQ(PM8921_IRQ_BASE, JACK_DETECT_GPIO)
+#ifdef CONFIG_MACH_MSM8960_ARROW
+#define JACK_US_EURO_SEL_GPIO 22
+#define AV_SWITCH_GPIO 25
+#else
 #define JACK_US_EURO_SEL_GPIO 35
+#define AV_SWITCH_GPIO 23
+#endif
 
 static u32 top_spk_pamp_gpio  = PM8921_GPIO_PM_TO_SYS(18);
 static u32 bottom_spk_pamp_gpio = PM8921_GPIO_PM_TO_SYS(19);
@@ -80,6 +86,7 @@ static int msm8960_auxpcm_rate = SAMPLE_RATE_8KHZ;
 
 static struct clk *codec_clk;
 static int clk_users;
+static struct snd_soc_codec *msm8960_codec;
 
 static int msm8960_headset_gpios_configured;
 
@@ -87,7 +94,11 @@ static struct snd_soc_jack hs_jack;
 static struct snd_soc_jack button_jack;
 static atomic_t auxpcm_rsc_ref;
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+static bool hs_detect_use_gpio = true;
+#else
 static bool hs_detect_use_gpio;
+#endif
 module_param(hs_detect_use_gpio, bool, 0444);
 MODULE_PARM_DESC(hs_detect_use_gpio, "Use GPIO for headset detection");
 
@@ -114,7 +125,11 @@ static struct tabla_mbhc_config mbhc_cfg = {
 	.mclk_rate = TABLA_EXT_CLK_RATE,
 	.gpio = 0,
 	.gpio_irq = 0,
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	.gpio_level_insert = 0,
+#else
 	.gpio_level_insert = 1,
+#endif
 	.swap_gnd_mic = NULL,
 	.detect_extn_cable = false,
 };
@@ -295,13 +310,17 @@ static void msm8960_ext_control(struct snd_soc_codec *codec)
 	if (msm8960_spk_control == MSM8960_SPK_ON) {
 		snd_soc_dapm_enable_pin(dapm, "Ext Spk Bottom Pos");
 		snd_soc_dapm_enable_pin(dapm, "Ext Spk Bottom Neg");
+#ifndef CONFIG_MACH_MSM8960_ARROW
 		snd_soc_dapm_enable_pin(dapm, "Ext Spk Top Pos");
 		snd_soc_dapm_enable_pin(dapm, "Ext Spk Top Neg");
+#endif
 	} else {
 		snd_soc_dapm_disable_pin(dapm, "Ext Spk Bottom Pos");
 		snd_soc_dapm_disable_pin(dapm, "Ext Spk Bottom Neg");
+#ifndef CONFIG_MACH_MSM8960_ARROW
 		snd_soc_dapm_disable_pin(dapm, "Ext Spk Top Pos");
 		snd_soc_dapm_disable_pin(dapm, "Ext Spk Top Neg");
+#endif
 	}
 
 	snd_soc_dapm_sync(dapm);
@@ -318,9 +337,11 @@ static int msm8960_get_spk(struct snd_kcontrol *kcontrol,
 static int msm8960_set_spk(struct snd_kcontrol *kcontrol,
 	struct snd_ctl_elem_value *ucontrol)
 {
-	struct snd_soc_codec *codec = snd_kcontrol_chip(kcontrol);
+	struct snd_soc_codec *codec = msm8960_codec;
 
 	pr_debug("%s()\n", __func__);
+	if (!codec)
+		return -ENODEV;
 	if (msm8960_spk_control == ucontrol->value.integer.value[0])
 		return 0;
 
@@ -339,11 +360,23 @@ static int msm8960_spkramp_event(struct snd_soc_dapm_widget *w,
 		else if (!strncmp(w->name, "Ext Spk Bottom Neg", 18))
 			msm8960_ext_spk_power_amp_on(BOTTOM_SPK_AMP_NEG);
 		else if (!strncmp(w->name, "Ext Spk Top Pos", 15))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_on(TOP_SPK_AMP_POS);
+#else
+			return 0;
+#endif
 		else if  (!strncmp(w->name, "Ext Spk Top Neg", 15))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_on(TOP_SPK_AMP_NEG);
+#else
+			return 0;
+#endif
 		else if  (!strncmp(w->name, "Ext Spk Top", 12))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_on(TOP_SPK_AMP);
+#else
+			return 0;
+#endif
 		else {
 			pr_err("%s() Invalid Speaker Widget = %s\n",
 					__func__, w->name);
@@ -356,11 +389,23 @@ static int msm8960_spkramp_event(struct snd_soc_dapm_widget *w,
 		else if (!strncmp(w->name, "Ext Spk Bottom Neg", 18))
 			msm8960_ext_spk_power_amp_off(BOTTOM_SPK_AMP_NEG);
 		else if (!strncmp(w->name, "Ext Spk Top Pos", 15))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_off(TOP_SPK_AMP_POS);
+#else
+			return 0;
+#endif
 		else if  (!strncmp(w->name, "Ext Spk Top Neg", 15))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_off(TOP_SPK_AMP_NEG);
+#else
+			return 0;
+#endif
 		else if  (!strncmp(w->name, "Ext Spk Top", 12))
+#ifndef CONFIG_MACH_MSM8960_ARROW
 			msm8960_ext_spk_power_amp_off(TOP_SPK_AMP);
+#else
+			return 0;
+#endif
 		else {
 			pr_err("%s() Invalid Speaker Widget = %s\n",
 					__func__, w->name);
@@ -374,7 +419,8 @@ static int msm8960_enable_codec_ext_clk(struct snd_soc_codec *codec, int enable,
 					bool dapm)
 {
 	int r = 0;
-	pr_debug("%s: enable = %d\n", __func__, enable);
+	pr_info("%s: enable=%d clk_users=%d codec_clk=%p\n",
+		__func__, enable, clk_users, codec_clk);
 
 	mutex_lock(&cdc_mclk_mutex);
 	if (enable) {
@@ -382,8 +428,10 @@ static int msm8960_enable_codec_ext_clk(struct snd_soc_codec *codec, int enable,
 		pr_debug("%s: clk_users = %d\n", __func__, clk_users);
 		if (clk_users == 1) {
 			if (codec_clk) {
-				clk_set_rate(codec_clk, TABLA_EXT_CLK_RATE);
-				clk_prepare_enable(codec_clk);
+				int r1 = clk_set_rate(codec_clk, TABLA_EXT_CLK_RATE);
+				int r2 = clk_prepare_enable(codec_clk);
+				pr_info("%s: set_rate=%d prepare_enable=%d rate=%lu\n",
+					__func__, r1, r2, clk_get_rate(codec_clk));
 				tabla_mclk_enable(codec, 1, dapm);
 			} else {
 				pr_err("%s: Error setting Tabla MCLK\n",
@@ -945,6 +993,8 @@ static int msm8960_audrx_init(struct snd_soc_pcm_runtime *rtd)
 
 	pr_debug("%s(), dev_name%s\n", __func__, dev_name(cpu_dai->dev));
 
+	msm8960_codec = codec;
+
 	if (machine_is_msm8960_liquid()) {
 		top_spk_pamp_gpio = (PM8921_GPIO_PM_TO_SYS(19));
 		bottom_spk_pamp_gpio = (PM8921_GPIO_PM_TO_SYS(18));
@@ -988,10 +1038,28 @@ static int msm8960_audrx_init(struct snd_soc_pcm_runtime *rtd)
 		return ret;
 	}
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	codec_clk = clk_get(NULL, "i2s_spkr_osr_clk");
+#else
 	codec_clk = clk_get(cpu_dai->dev, "osr_clk");
+#endif
+	if (IS_ERR(codec_clk)) {
+		pr_warn("%s: clk_get(osr_clk) failed (%ld), trying i2s_spkr_osr_clk\n",
+			__func__, PTR_ERR(codec_clk));
+		codec_clk = clk_get(NULL, "i2s_spkr_osr_clk");
+	}
+	if (IS_ERR(codec_clk)) {
+		pr_err("%s: failed to get codec osr_clk (%ld)\n",
+		       __func__, PTR_ERR(codec_clk));
+		codec_clk = NULL;
+	}
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	mbhc_cfg.swap_gnd_mic = msm8960_swap_gnd_mic;
+#else
 	if (machine_is_msm8960_cdp())
 		mbhc_cfg.swap_gnd_mic = msm8960_swap_gnd_mic;
+#endif
 
 	if (hs_detect_use_gpio) {
 		mbhc_cfg.gpio = PM8921_GPIO_PM_TO_SYS(JACK_DETECT_GPIO);
@@ -1482,6 +1550,7 @@ static struct snd_soc_dai_link msm8960_dai_common[] = {
 		.be_id = MSM_BACKEND_DAI_INT_FM_TX,
 		.be_hw_params_fixup = msm8960_be_hw_params_fixup,
 	},
+#ifdef CONFIG_SND_SOC_MSM_QDSP6_HDMI_AUDIO
 	/* HDMI BACK END DAI Link */
 	{
 		.name = LPASS_BE_HDMI,
@@ -1495,6 +1564,7 @@ static struct snd_soc_dai_link msm8960_dai_common[] = {
 		.be_hw_params_fixup = msm8960_hdmi_be_hw_params_fixup,
 		.ignore_pmdown_time = 1, /* this dainlink has playback support */
 	},
+#endif
 	/* Backend AFE DAI Links */
 	{
 		.name = LPASS_BE_AFE_PCM_RX,
@@ -1734,25 +1804,25 @@ static int msm8960_configure_headset_mic_gpios(void)
 		.function       = PM_GPIO_FUNC_NORMAL,
 	};
 
-	ret = gpio_request(PM8921_GPIO_PM_TO_SYS(23), "AV_SWITCH");
+	ret = gpio_request(PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO), "AV_SWITCH");
 	if (ret) {
 		pr_err("%s: Failed to request gpio %d\n", __func__,
-			PM8921_GPIO_PM_TO_SYS(23));
+			PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO));
 		return ret;
 	}
 
-	ret = pm8xxx_gpio_config(PM8921_GPIO_PM_TO_SYS(23), &param);
+	ret = pm8xxx_gpio_config(PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO), &param);
 	if (ret)
 		pr_err("%s: Failed to configure gpio %d\n", __func__,
-			PM8921_GPIO_PM_TO_SYS(23));
+			PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO));
 	else
-		gpio_direction_output(PM8921_GPIO_PM_TO_SYS(23), 0);
+		gpio_direction_output(PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO), 0);
 
 	ret = gpio_request(us_euro_sel_gpio, "US_EURO_SWITCH");
 	if (ret) {
 		pr_err("%s: Failed to request gpio %d\n", __func__,
 		       us_euro_sel_gpio);
-		gpio_free(PM8921_GPIO_PM_TO_SYS(23));
+		gpio_free(PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO));
 		return ret;
 	}
 	ret = pm8xxx_gpio_config(us_euro_sel_gpio, &param);
@@ -1767,7 +1837,7 @@ static int msm8960_configure_headset_mic_gpios(void)
 static void msm8960_free_headset_mic_gpios(void)
 {
 	if (msm8960_headset_gpios_configured) {
-		gpio_free(PM8921_GPIO_PM_TO_SYS(23));
+		gpio_free(PM8921_GPIO_PM_TO_SYS(AV_SWITCH_GPIO));
 		gpio_free(us_euro_sel_gpio);
 	}
 }

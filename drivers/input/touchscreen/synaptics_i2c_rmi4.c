@@ -2216,10 +2216,12 @@ static int __devinit synaptics_rmi4_probe(struct i2c_client *client,
 
 	input_set_abs_params(rmi4_data->input_dev,
 			ABS_MT_POSITION_X, 0,
-			rmi4_data->sensor_max_x, 0, 0);
+			platform_data->panel_x ? platform_data->panel_x - 1 :
+						 rmi4_data->sensor_max_x, 0, 0);
 	input_set_abs_params(rmi4_data->input_dev,
 			ABS_MT_POSITION_Y, 0,
-			rmi4_data->sensor_max_y, 0, 0);
+			platform_data->panel_y ? platform_data->panel_y - 1 :
+						 rmi4_data->sensor_max_y, 0, 0);
 	input_set_abs_params(rmi4_data->input_dev,
 			ABS_PRESSURE, 0, 255, 0, 0);
 #ifdef REPORT_2D_W

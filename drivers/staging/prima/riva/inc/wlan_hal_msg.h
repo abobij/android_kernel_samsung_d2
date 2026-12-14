@@ -1235,6 +1235,11 @@ typedef PACKED_PRE struct PACKED_POST
     /*Short GI support for 20Mhz packets*/
     tANI_U8 fShortGI20Mhz;
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+    /*These rates are the intersection of peer and self capabilities.*/
+    tSirSupportedRates supportedRates;
+#endif
+
     /*Robust Management Frame (RMF) enabled/disabled*/
     tANI_U8 rmfEnabled;
 
@@ -1282,11 +1287,13 @@ typedef PACKED_PRE struct PACKED_POST
 
     tANI_U8  p2pCapableSta;
 
+#ifndef CONFIG_MACH_MSM8960_ARROW
     /*Reserved to align next field on a dword boundary*/
     tANI_U8  reserved;
 
     /*These rates are the intersection of peer and self capabilities.*/
     tSirSupportedRates supportedRates;
+#endif
 
 } tConfigStaParams, *tpConfigStaParams;
 
@@ -1691,6 +1698,33 @@ typedef PACKED_PRE struct PACKED_POST
     /*Reserved to align next field on a dword boundary*/
     tANI_U8 reserved;
 
+#ifdef CONFIG_MACH_MSM8960_ARROW
+    /* WP8 0.1.1.0 Riva HAL layout (459 bytes = 0x1CB) */
+    tConfigStaParams staContext;
+    tSirMacSSid ssId;
+    tANI_U8 action;
+    tSirMacRateSet rateSet;
+    tANI_U8 htCapable;
+    tANI_S8 maxTxPower;
+    tANI_U8 obssProtEnabled;
+    tSirMacHTOperatingMode htOperMode;
+    tANI_U8 dualCTSProtection;
+    tANI_U8 ucMaxProbeRespRetryLimit;
+    tANI_U8 bHiddenSSIDEn;
+    tANI_U8 bProxyProbeRespEn;
+    tANI_U8 edcaParamsValid;
+    tSirMacEdcaParamRecord acbe;
+    tSirMacEdcaParamRecord acbk;
+    tSirMacEdcaParamRecord acvi;
+    tSirMacEdcaParamRecord acvo;
+#ifdef WLAN_FEATURE_VOWIFI_11R
+    tANI_U8 extSetStaKeyParamValid;
+    tSetStaKeyParams extSetStaKeyParam;
+#endif
+    tANI_U8 halPersona;
+    tANI_U8 bSpectrumMgtEnable;
+} tConfigBssParams, * tpConfigBssParams;
+#else
     /*SSID of the BSS*/
     tSirMacSSid ssId;
 
@@ -1743,7 +1777,7 @@ typedef PACKED_PRE struct PACKED_POST
     /*EDCA Parameters for Voice Access Category*/
     tSirMacEdcaParamRecord acvo;
 
-#ifdef WLAN_FEATURE_VOWIFI_11R
+#if defined(WLAN_FEATURE_VOWIFI_11R) && !defined(CONFIG_MACH_MSM8960_ARROW)
     tANI_U8 extSetStaKeyParamValid; //Ext Bss Config Msg if set
     tSetStaKeyParams extSetStaKeyParam;  //SetStaKeyParams for ext bss msg
 #endif
@@ -1763,6 +1797,7 @@ typedef PACKED_PRE struct PACKED_POST
       On STA - Add the AP to which this STA is joining in an "STA context" */
     tConfigStaParams staContext;
 } tConfigBssParams, * tpConfigBssParams;
+#endif
 
 
 /*--------------------------------------------------------------------------
@@ -1878,7 +1913,7 @@ typedef PACKED_PRE struct PACKED_POST
     /*EDCA Parameters for Voice Access Category*/
     tSirMacEdcaParamRecord acvo;
 
-#ifdef WLAN_FEATURE_VOWIFI_11R
+#if defined(WLAN_FEATURE_VOWIFI_11R) && !defined(CONFIG_MACH_MSM8960_ARROW)
     tANI_U8 extSetStaKeyParamValid; //Ext Bss Config Msg if set
     tSetStaKeyParams extSetStaKeyParam;  //SetStaKeyParams for ext bss msg
 #endif

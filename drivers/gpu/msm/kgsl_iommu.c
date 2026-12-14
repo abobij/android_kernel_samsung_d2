@@ -874,8 +874,12 @@ static int kgsl_iommu_init_sync_lock(struct kgsl_mmu *mmu)
 		return status;
 
 	/* Get the physical address of the Lock variables */
-	lock_phy_addr = (msm_iommu_lock_initialize()
-			- MSM_SHARED_RAM_BASE + msm_shared_ram_phys);
+	{
+		void *lock_virt = msm_iommu_lock_initialize();
+		if (lock_virt)
+			lock_phy_addr = (lock_virt
+				- MSM_SHARED_RAM_BASE + msm_shared_ram_phys);
+	}
 
 	if (!lock_phy_addr) {
 		KGSL_DRV_ERR(mmu->device,

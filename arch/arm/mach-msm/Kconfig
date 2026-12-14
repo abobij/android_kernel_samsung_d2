@@ -802,6 +802,7 @@ config MACH_MSM8960_FLUID
 config MACH_MSM8960_ARROW
 	depends on MACH_MSM8960_FLUID
 	bool "Nokia Lumia 820 (arrow)"
+	select MSM_IOMMU_GPU_SYNC if MSM_IOMMU
 	help
 	  Support for Nokia Lumia 820 (RM-825 / arrow) on MSM8960.
 

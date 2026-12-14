@@ -644,9 +644,16 @@ EXPORT_SYMBOL(wcnss_get_wlan_config);
 
 int wcnss_device_ready(void)
 {
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	if (penv && penv->pdev &&
+	    (penv->nv_downloaded || penv->smd_channel_ready) &&
+	    !wcnss_device_is_shutdown())
+		return 1;
+#else
 	if (penv && penv->pdev && penv->nv_downloaded &&
 	    !wcnss_device_is_shutdown())
 		return 1;
+#endif
 	return 0;
 }
 EXPORT_SYMBOL(wcnss_device_ready);

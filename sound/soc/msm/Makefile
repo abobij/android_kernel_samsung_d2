@@ -90,7 +90,7 @@ snd-soc-msm8960-objs := msm8960-d2.o
 else ifdef CONFIG_MACH_JAGUAR
 snd-soc-msm8960-objs := msm8960-jaguar.o
 else
-snd-soc-msm8960-objs := msm8960-jaguar.o
+snd-soc-msm8960-objs := msm8960.o
 endif
 obj-$(CONFIG_SND_SOC_MSM8960) += snd-soc-msm8960.o
 

@@ -332,10 +332,10 @@ typedef enum eSirResultCodes
     eSIR_SME_UAPSD_REQ_FAILED,
     eSIR_SME_WOWL_ENTER_REQ_FAILED,
     eSIR_SME_WOWL_EXIT_REQ_FAILED,
-#if defined WLAN_FEATURE_VOWIFI_11R
+    /* Unconditional: used by unguarded reassoc-failure paths in LIM even
+       when WLAN_FEATURE_VOWIFI_11R is off (all internal to prima_wlan). */
     eSIR_SME_FT_REASSOC_TIMEOUT_FAILURE,
     eSIR_SME_FT_REASSOC_FAILURE,
-#endif
     eSIR_SME_SEND_ACTION_FAIL,
 #ifdef WLAN_FEATURE_PACKET_FILTERING
     eSIR_SME_PC_FILTER_MATCH_COUNT_REQ_FAILED,
