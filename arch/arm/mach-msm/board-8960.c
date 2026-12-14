@@ -31,6 +31,10 @@
 #include <linux/android_pmem.h>
 #endif
 #include <linux/cyttsp-qc.h>
+#ifdef CONFIG_MACH_MSM8960_ARROW
+#include <linux/input.h>
+#include <linux/input/synaptics_dsx.h>
+#endif
 #include <linux/dma-contiguous.h>
 #include <linux/dma-mapping.h>
 #include <linux/platform_data/qcom_crypto_device.h>
@@ -1996,6 +2000,7 @@ static struct i2c_board_info msm_isa1200_board_info[] __initdata = {
 	},
 };
 
+#ifndef CONFIG_MACH_MSM8960_ARROW
 #define CYTTSP_TS_GPIO_IRQ		11
 #define CYTTSP_TS_SLEEP_GPIO		50
 #define CYTTSP_TS_RESOUT_N_GPIO		52
@@ -2108,6 +2113,81 @@ static struct i2c_board_info cyttsp_info[] __initdata = {
 #endif /* CY_USE_TIMER */
 	},
 };
+#else
+#define ARROW_TS_GPIO_IRQ		11
+#define ARROW_TS_GPIO_RESET		50
+
+static unsigned char arrow_ts_button_codes[] = {
+	KEY_BACK,
+	KEY_HOME,
+	KEY_SEARCH,
+};
+
+static ssize_t arrow_ts_vkeys_show(struct kobject *kobj,
+			struct kobj_attribute *attr, char *buf)
+{
+	return snprintf(buf, 200,
+	__stringify(EV_KEY) ":" __stringify(KEY_BACK) ":80:870:140:80"
+	":" __stringify(EV_KEY) ":" __stringify(KEY_HOME) ":240:870:140:80"
+	":" __stringify(EV_KEY) ":" __stringify(KEY_SEARCH) ":400:870:140:80"
+	"\n");
+}
+
+static struct kobj_attribute arrow_ts_vkeys_attr = {
+	.attr = {
+		.name = "virtualkeys.synaptics_rmi4_i2c",
+		.mode = S_IRUGO,
+	},
+	.show = &arrow_ts_vkeys_show,
+};
+
+static struct attribute *arrow_ts_properties_attrs[] = {
+	&arrow_ts_vkeys_attr.attr,
+	NULL
+};
+
+static struct attribute_group arrow_ts_properties_attr_group = {
+	.attrs = arrow_ts_properties_attrs,
+};
+
+static void __init arrow_ts_virtualkeys_init(void)
+{
+	static struct kobject *properties_kobj;
+	int rc = 0;
+
+	properties_kobj = kobject_create_and_add("board_properties", NULL);
+	if (properties_kobj)
+		rc = sysfs_create_group(properties_kobj,
+					&arrow_ts_properties_attr_group);
+	if (!properties_kobj || rc)
+		pr_err("%s: failed to create board_properties\n", __func__);
+}
+
+static struct synaptics_rmi4_capacitance_button_map arrow_ts_button_map = {
+	.nbuttons = ARRAY_SIZE(arrow_ts_button_codes),
+	.map = arrow_ts_button_codes,
+};
+
+static struct synaptics_rmi4_platform_data arrow_rmi4_pdata = {
+	.x_flip = true,
+	.regulator_en = true,
+	.i2c_pull_up = true,
+	.irq_gpio = ARROW_TS_GPIO_IRQ,
+	.irq_flags = IRQF_TRIGGER_LOW | IRQF_ONESHOT,
+	.reset_gpio = ARROW_TS_GPIO_RESET,
+	.panel_x = 480,
+	.panel_y = 800,
+	.capacitance_button_map = &arrow_ts_button_map,
+};
+
+static struct i2c_board_info arrow_ts_info[] __initdata = {
+	{
+		I2C_BOARD_INFO("synaptics_rmi4_i2c", 0x4b),
+		.platform_data = &arrow_rmi4_pdata,
+		.irq = MSM_GPIO_TO_INT(ARROW_TS_GPIO_IRQ),
+	},
+};
+#endif /* CONFIG_MACH_MSM8960_ARROW */
 
 /* configuration data for mxt1386 */
 static const u8 mxt1386_config_data[] = {
@@ -2480,7 +2560,11 @@ static struct msm_i2c_platform_data msm8960_i2c_qup_gsbi4_pdata = {
 };
 
 static struct msm_i2c_platform_data msm8960_i2c_qup_gsbi3_pdata = {
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	.clk_freq = 400000,
+#else
 	.clk_freq = 100000,
+#endif
 	.src_clk_rate = 24000000,
 };
 
@@ -3219,12 +3303,21 @@ static struct i2c_registry msm8960_i2c_devices[] __initdata = {
 		ARRAY_SIZE(isl_charger_i2c_info),
 	},
 #endif /* CONFIG_ISL9519_CHARGER */
+#ifndef CONFIG_MACH_MSM8960_ARROW
 	{
 		I2C_SURF | I2C_FFA | I2C_FLUID,
 		MSM_8960_GSBI3_QUP_I2C_BUS_ID,
 		cyttsp_info,
 		ARRAY_SIZE(cyttsp_info),
 	},
+#else
+	{
+		I2C_FLUID,
+		MSM_8960_GSBI3_QUP_I2C_BUS_ID,
+		arrow_ts_info,
+		ARRAY_SIZE(arrow_ts_info),
+	},
+#endif
 	{
 		I2C_LIQUID,
 		MSM_8960_GSBI3_QUP_I2C_BUS_ID,
@@ -3296,6 +3389,9 @@ static void __init register_i2c_devices(void)
 						msm8960_i2c_devices[i].info,
 						msm8960_i2c_devices[i].len);
 	}
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	arrow_ts_virtualkeys_init();
+#endif
 
 	if (!mhl_platform_data.gpio_mhl_power)
 		pr_debug("mhl device configured for ext debug board\n");

@@ -667,6 +667,15 @@ static struct msm_gpiomux_config msm8960_cyts_configs[] __initdata = {
 			[GPIOMUX_SUSPENDED] = &cyts_int_sus_cfg,
 		},
 	},
+#ifdef CONFIG_MACH_MSM8960_ARROW
+	{	/* TS RESX (active-low reset) */
+		.gpio = 50,
+		.settings = {
+			[GPIOMUX_ACTIVE]    = &cyts_resout_act_cfg,
+			[GPIOMUX_SUSPENDED] = &cyts_resout_sus_cfg,
+		},
+	},
+#else
 	{	/* TS SLEEP */
 		.gpio = 50,
 		.settings = {
@@ -681,6 +690,7 @@ static struct msm_gpiomux_config msm8960_cyts_configs[] __initdata = {
 			[GPIOMUX_SUSPENDED] = &cyts_resout_sus_cfg,
 		},
 	},
+#endif
 };
 
 #ifdef CONFIG_USB_EHCI_MSM_HSIC
