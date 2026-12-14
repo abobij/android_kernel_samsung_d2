@@ -304,11 +304,15 @@ static ssize_t store_blank(struct device *device,
 	char *last = NULL;
 	int err;
 
+#ifdef CONFIG_FRAMEBUFFER_CONSOLE
 	console_lock();
+#endif
 	fb_info->flags |= FBINFO_MISC_USEREVENT;
 	err = fb_blank(fb_info, simple_strtoul(buf, &last, 0));
 	fb_info->flags &= ~FBINFO_MISC_USEREVENT;
+#ifdef CONFIG_FRAMEBUFFER_CONSOLE
 	console_unlock();
+#endif
 	if (err < 0)
 		return err;
 	return count;
