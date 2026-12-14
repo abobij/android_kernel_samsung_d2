@@ -2441,7 +2441,9 @@ static int mdp_on(struct platform_device *pdev)
 
 	mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_ON, FALSE);
 
+	mdp_clk_ctrl(1);
 	ret = panel_next_on(pdev);
+	mdp_clk_ctrl(0);
 	mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_OFF, FALSE);
 
 
@@ -2449,6 +2451,11 @@ static int mdp_on(struct platform_device *pdev)
 		mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_ON, FALSE);
 		mdp_clk_ctrl(1);
 		mdp_bus_scale_restore_request();
+		outpdw(MDP_BASE + 0x00a4, 0x0);
+		wmb();
+		mdp4_sw_reset(0x1f);
+		outpdw(MDP_BASE + 0x0058, 0xffffffff);
+		wmb();
 		mdp4_hw_init();
 
 		/* Initialize HistLUT to last LUT */

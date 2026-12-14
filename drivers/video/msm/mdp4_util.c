@@ -195,6 +195,8 @@ unsigned is_mdp4_hw_reset(void)
 
 void mdp4_sw_reset(ulong bits)
 {
+	int cnt = 10000;
+
 	/* MDP cmd block enable */
 	mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_ON, FALSE);
 
@@ -202,8 +204,11 @@ void mdp4_sw_reset(ulong bits)
 	outpdw(MDP_BASE + 0x001c, bits);	/* MDP_SW_RESET */
 	wmb();
 
-	while (inpdw(MDP_BASE + 0x001c) & bits) /* self clear when complete */
-		;
+	while ((inpdw(MDP_BASE + 0x001c) & bits) && --cnt > 0) /* self clear when complete */
+		udelay(1);
+	if (cnt <= 0)
+		pr_err("arrow-fb: mdp4_sw_reset(0x%lx) timeout, 01c=%08x\n",
+		       bits, inpdw(MDP_BASE + 0x001c));
 	/* MDP cmd block disable */
 	mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_OFF, FALSE);
 
