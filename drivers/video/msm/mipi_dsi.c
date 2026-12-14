@@ -629,6 +629,8 @@ static int mipi_dsi_probe(struct platform_device *pdev)
 	 */
 
 	esc_byte_ratio = pinfo->mipi.esc_byte_ratio;
+	if (!esc_byte_ratio)
+		esc_byte_ratio = 4;
 
 	rc = platform_device_add(mdp_dev);
 	if (rc)

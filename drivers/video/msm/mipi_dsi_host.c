@@ -1750,6 +1750,7 @@ static void mipi_dsi_wait4video_eng_busy(void)
 void mipi_dsi_cmd_mdp_busy(void)
 {
 	unsigned long flags;
+	unsigned long timeout;
 	int need_wait = 0;
 
 	pr_debug("%s: start pid=%d\n",
@@ -1763,7 +1764,15 @@ void mipi_dsi_cmd_mdp_busy(void)
 		/* wait until DMA finishes the current job */
 		pr_debug("%s: pending pid=%d\n",
 				__func__, current->pid);
-		wait_for_completion(&dsi_mdp_comp);
+		timeout = wait_for_completion_timeout(&dsi_mdp_comp,
+					msecs_to_jiffies(200));
+		if (!timeout) {
+			pr_err("%s: MDP DMA wait timeout pid=%d\n",
+					__func__, current->pid);
+			spin_lock_irqsave(&dsi_mdp_lock, flags);
+			dsi_mdp_busy = FALSE;
+			spin_unlock_irqrestore(&dsi_mdp_lock, flags);
+		}
 	}
 	pr_debug("%s: done pid=%d\n",
 				__func__, current->pid);
@@ -2004,6 +2013,7 @@ irqreturn_t mipi_dsi_isr(int irq, void *ptr)
 	mdp4_stat.intr_dsi++;
 #endif
 	if (isr & DSI_INTR_ERROR) {
+		pr_err("%s: DSI_INTR_ERROR isr=0x%x\n", __func__, isr);
 		mipi_dsi_mdp_stat_inc(STAT_DSI_ERROR);
 		spin_lock(&dsi_mdp_lock);
 		dsi_ctrl_lock = FALSE;

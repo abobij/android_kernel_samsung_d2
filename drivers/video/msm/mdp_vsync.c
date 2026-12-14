@@ -259,6 +259,8 @@ static void mdp_set_sync_cfg_1(struct msm_fb_data_type *mfd, int vsync_cnt)
 void mdp_vsync_cfg_regs(struct msm_fb_data_type *mfd,
 	boolean first_time)
 {
+	if (!mfd->panel_info.lcd.vsync_enable)
+		return;
 	/* MDP cmd block enable */
 	mdp_pipe_ctrl(MDP_CMD_BLOCK, MDP_BLOCK_POWER_ON,
 			  FALSE);

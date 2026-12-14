@@ -54,10 +54,15 @@ static int __init mipi_cmd_ams391pj01_wvga_pt_init(void)
 	pinfo.bl_min = 1;
 	pinfo.fb_num = 2;
 	pinfo.clk_rate = 384000000;
+	pinfo.clk_min = 384000000;
+	pinfo.clk_max = 384000000;
 
 	pinfo.lcd.vsync_enable = FALSE;
 	pinfo.lcd.hw_vsync_mode = FALSE;
 	pinfo.lcd.refx100 = 6000;
+	pinfo.lcd.v_back_porch = 2;
+	pinfo.lcd.v_front_porch = 7;
+	pinfo.lcd.v_pulse_width = 2;
 
 	pinfo.mipi.mode = DSI_CMD_MODE;
 	pinfo.mipi.dst_format = DSI_CMD_DST_FORMAT_RGB888;
@@ -67,10 +72,11 @@ static int __init mipi_cmd_ams391pj01_wvga_pt_init(void)
 	pinfo.mipi.data_lane1 = TRUE;
 	pinfo.mipi.data_lane2 = FALSE;
 	pinfo.mipi.data_lane3 = FALSE;
+	pinfo.mipi.esc_byte_ratio = 4;
 	pinfo.mipi.t_clk_post = 0x20;
 	pinfo.mipi.t_clk_pre = 0x2d;
 	pinfo.mipi.stream = 0;
-	pinfo.mipi.mdp_trigger = DSI_CMD_TRIGGER_SW;
+	pinfo.mipi.mdp_trigger = DSI_CMD_TRIGGER_NONE;
 	pinfo.mipi.dma_trigger = DSI_CMD_TRIGGER_SW;
 	pinfo.mipi.te_sel = 0;
 	pinfo.mipi.interleave_max = 1;

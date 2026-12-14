@@ -11,6 +11,7 @@
  *
  */
 #include <linux/clk.h>
+#include <linux/delay.h>
 #include <mach/clk.h>
 #include "msm_fb.h"
 #include "mdp.h"
@@ -310,18 +311,19 @@ static void mipi_dsi_calibration(void)
 
 void mipi_dsi_phy_rdy_poll(void)
 {
-	uint32 phy_pll_busy;
+	uint32 status;
 	uint32 i = 0;
-	uint32 term_cnt = 0xFFFFFF;
+	uint32 term_cnt = 5000;
 
-	phy_pll_busy = MIPI_INP(MIPI_DSI_BASE + 0x280);
-	while (!(phy_pll_busy & 0x1)) {
+	status = MIPI_INP(MIPI_DSI_BASE + 0x280);
+	while (!(status & 0x1)) {
 		i++;
 		if (i > term_cnt) {
-			pr_err("DSI1 PHY NOT READY, exceeded polling TIMEOUT!\n");
+			pr_err("%s: DSI PLL failed to lock (status=0x%x)\n", __func__, status);
 			break;
 		}
-		phy_pll_busy = MIPI_INP(MIPI_DSI_BASE + 0x280);
+		udelay(10);
+		status = MIPI_INP(MIPI_DSI_BASE + 0x280);
 	}
 }
 
